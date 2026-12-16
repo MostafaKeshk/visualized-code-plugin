@@ -17,7 +17,7 @@ Questions like "how is the total calculated?" become **journeys**: the code invo
 2. In Claude Code, run:
 
    ```
-   /plugin install visualized-code --marketplace MostafaKeshk/visualized-code
+   /plugin install visualized-code --marketplace MostafaKeshk/visualized-code-plugin
    ```
 
    Answer `y` to add the marketplace, then pick a scope.
