@@ -8,13 +8,7 @@ Questions like "how is the total calculated?" become **journeys**: the code invo
 
 ## Install
 
-1. Turn on plugin hooks modules (an early-access part of Claude Code). Add this to `~/.claude/settings.json`:
-
-   ```json
-   "env": { "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1" }
-   ```
-
-2. In Claude Code, run:
+1. In Claude Code, run:
 
    ```
    /plugin install visualized-code --marketplace MostafaKeshk/visualized-code-plugin
@@ -22,9 +16,17 @@ Questions like "how is the total calculated?" become **journeys**: the code invo
 
    Answer `y` to add the marketplace, then pick a scope.
 
-3. Restart Claude Code. The map starts by itself for each project. `/map` shows its link.
+2. Restart Claude Code. The map opens in your browser and asks to **Turn on** the plugin: it uses plugin hooks modules, an early-access part of Claude Code, which are off until this setting is in `~/.claude/settings.json`:
 
-**Needs:** Claude Code 2.1.337 or newer, and Node.js 18 or newer on your PATH. The repository is private for now: installing it needs access to it on GitHub, and git signed in on your computer.
+   ```json
+   "env": { "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1" }
+   ```
+
+   Pressing **Turn on** adds that line, keeps the rest of the file, and saves a copy of the old one first. You can also add it by hand.
+
+3. Restart Claude Code once more. The map now starts by itself for each project, and `/map` shows its link.
+
+**Needs:** Claude Code 2.1.337 or newer, and Node.js 18 or newer on your PATH.
 
 ## How it works
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 
 // packages/engine/src/cli.ts
-import { existsSync as existsSync4, mkdirSync as mkdirSync2, readFileSync as readFileSync4, rmSync, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync5, mkdirSync as mkdirSync3, readFileSync as readFileSync5, rmSync, statSync as statSync2, writeFileSync as writeFileSync3 } from "node:fs";
 import { spawn as spawn2 } from "node:child_process";
-import path6 from "node:path";
+import path7 from "node:path";
 import { fileURLToPath } from "node:url";
 
 // packages/engine/src/server.ts
 import { createServer } from "node:http";
-import { existsSync as existsSync3, readFileSync as readFileSync3, statSync } from "node:fs";
-import path5 from "node:path";
+import { existsSync as existsSync4, readFileSync as readFileSync4, statSync } from "node:fs";
+import path6 from "node:path";
 
 // packages/engine/src/bridge.ts
 import { randomUUID } from "node:crypto";
@@ -451,6 +451,50 @@ async function inspect(root2, store, broadcast, kind, target, emit, signal) {
   }
 }
 
+// packages/engine/src/setup.ts
+import { copyFileSync, existsSync as existsSync3, mkdirSync as mkdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
+import os from "node:os";
+import path5 from "node:path";
+var FLAG = "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS";
+function settingsPath() {
+  const dir2 = process.env.CLAUDE_CONFIG_DIR || path5.join(os.homedir(), ".claude");
+  return path5.join(dir2, "settings.json");
+}
+function readSettings(file) {
+  if (!existsSync3(file)) return {};
+  const text = readFileSync3(file, "utf8");
+  if (!text.trim()) return {};
+  try {
+    const v = JSON.parse(text);
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function setupStatus() {
+  const file = settingsPath();
+  const s = readSettings(file);
+  if (s === null) return { on: false, file, unreadable: true };
+  return { on: String(s.env?.[FLAG] ?? "") === "1", file };
+}
+function turnOn() {
+  const file = settingsPath();
+  const s = readSettings(file);
+  if (s === null) return { on: false, file, unreadable: true, error: `${file} is not valid JSON, so it was left alone. Add the line by hand.` };
+  if (String(s.env?.[FLAG] ?? "") === "1") return { on: true, file };
+  let backup;
+  if (existsSync3(file)) {
+    backup = file + ".before-visualized-code";
+    copyFileSync(file, backup);
+  } else {
+    mkdirSync2(path5.dirname(file), { recursive: true });
+  }
+  const env = s.env && typeof s.env === "object" && !Array.isArray(s.env) ? s.env : {};
+  const next = { ...s, env: { ...env, [FLAG]: "1" } };
+  writeFileSync2(file, JSON.stringify(next, null, 2) + "\n");
+  return { on: true, file, backup };
+}
+
 // packages/engine/src/server.ts
 var MIME = {
   ".html": "text/html; charset=utf-8",
@@ -502,10 +546,10 @@ function startServer(opts) {
   });
   const read = (rel) => {
     const abs = safeResolve(root2, rel);
-    if (!abs || !existsSync3(abs)) return null;
+    if (!abs || !existsSync4(abs)) return null;
     const st = statSync(abs);
     if (!st.isFile() || st.size > MAX_FILE_BYTES) return null;
-    return readFileSync3(abs, "utf8");
+    return readFileSync4(abs, "utf8");
   };
   function tree() {
     const files = listFiles(root2);
@@ -519,14 +563,21 @@ function startServer(opts) {
         if (!files.includes(f)) files.push(f);
       } else if (now !== before) status[f] = "M";
     }
-    return { name: path5.basename(root2), files: files.sort(), status };
+    return { name: path6.basename(root2), files: files.sort(), status };
   }
   const server = createServer(async (req, res) => {
     const url2 = new URL(req.url ?? "/", "http://localhost");
     const p = url2.pathname;
     try {
       if (p === "/api/tree" && req.method === "GET") return send(res, 200, tree());
-      if (p === "/api/info" && req.method === "GET") return send(res, 200, { root: root2, name: path5.basename(root2), url: bridge.url, attached: bridge.attached, pid: process.pid });
+      if (p === "/api/info" && req.method === "GET") return send(res, 200, { root: root2, name: path6.basename(root2), url: bridge.url, attached: bridge.attached, pid: process.pid });
+      if (p === "/api/setup" && req.method === "GET") return send(res, 200, { ...setupStatus(), attached: bridge.attached });
+      if (p === "/api/setup" && req.method === "POST") {
+        const origin = req.headers.origin;
+        if (!origin || new URL(origin).host !== req.headers.host) return send(res, 403, { error: "Not allowed from this page." });
+        const r = turnOn();
+        return send(res, r.error ? 409 : 200, r);
+      }
       if (p.startsWith("/api/cc/")) {
         const b = req.method === "POST" ? await readBody(req) : {};
         const str = (v, max = 2e5) => typeof v === "string" ? v.slice(0, max) : "";
@@ -666,14 +717,14 @@ function startServer(opts) {
         return send(res, 200, { ok: true });
       }
       if (p.startsWith("/api/")) return send(res, 404, { error: "unknown endpoint" });
-      let file = path5.join(uiDir2, decodeURIComponent(p));
-      if (!file.startsWith(uiDir2) || !existsSync3(file) || statSync(file).isDirectory()) file = path5.join(uiDir2, "index.html");
-      if (!existsSync3(file)) {
+      let file = path6.join(uiDir2, decodeURIComponent(p));
+      if (!file.startsWith(uiDir2) || !existsSync4(file) || statSync(file).isDirectory()) file = path6.join(uiDir2, "index.html");
+      if (!existsSync4(file)) {
         res.writeHead(200, { "content-type": "text/plain" });
         return res.end('UI not built. Run "npm run build" or use the Vite dev server (npm run dev).');
       }
-      res.writeHead(200, { "content-type": MIME[path5.extname(file)] ?? "application/octet-stream" });
-      res.end(readFileSync3(file));
+      res.writeHead(200, { "content-type": MIME[path6.extname(file)] ?? "application/octet-stream" });
+      res.end(readFileSync4(file));
     } catch (err) {
       send(res, 500, { error: err instanceof Error ? err.message : String(err) });
     }
@@ -721,18 +772,18 @@ for (let i = 0; i < args.length; i++) {
   else if (!a.startsWith("-")) dir = a;
 }
 if (process.env.VC_ROOT) dir = process.env.VC_ROOT;
-var root = path6.resolve(dir);
-if (!existsSync4(root) || !statSync2(root).isDirectory()) {
+var root = path7.resolve(dir);
+if (!existsSync5(root) || !statSync2(root).isDirectory()) {
   console.error(`Not a folder: ${root}`);
   process.exit(1);
 }
-var infoFile = path6.join(root, ".visualized-code", "engine.json");
+var infoFile = path7.join(root, ".visualized-code", "engine.json");
 async function running() {
   try {
-    const { url: url2 } = JSON.parse(readFileSync4(infoFile, "utf8"));
+    const { url: url2 } = JSON.parse(readFileSync5(infoFile, "utf8"));
     const r = await fetch(url2 + "/api/info", { signal: AbortSignal.timeout(1500) });
     const info = await r.json();
-    return path6.resolve(info.root) === root ? url2 : null;
+    return path7.resolve(info.root) === root ? url2 : null;
   } catch {
     return null;
   }
@@ -755,14 +806,14 @@ if (background) {
   console.log(url2);
   process.exit(0);
 }
-var here = path6.dirname(fileURLToPath(import.meta.url));
-var uiDir = [path6.resolve(here, "ui"), path6.resolve(here, "../../ui/dist")].find((d) => existsSync4(path6.join(d, "index.html"))) ?? path6.resolve(here, "../../ui/dist");
+var here = path7.dirname(fileURLToPath(import.meta.url));
+var uiDir = [path7.resolve(here, "ui"), path7.resolve(here, "../../ui/dist")].find((d) => existsSync5(path7.join(d, "index.html"))) ?? path7.resolve(here, "../../ui/dist");
 var { url } = await startServer({ root, port, uiDir });
-mkdirSync2(path6.dirname(infoFile), { recursive: true });
-writeFileSync2(infoFile, JSON.stringify({ url, pid: process.pid }));
+mkdirSync3(path7.dirname(infoFile), { recursive: true });
+writeFileSync3(infoFile, JSON.stringify({ url, pid: process.pid }));
 var cleanup = () => {
   try {
-    if (JSON.parse(readFileSync4(infoFile, "utf8")).pid === process.pid) rmSync(infoFile);
+    if (JSON.parse(readFileSync5(infoFile, "utf8")).pid === process.pid) rmSync(infoFile);
   } catch {
   }
   process.exit(0);
