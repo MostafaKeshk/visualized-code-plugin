@@ -1,0 +1,6 @@
+{
+  "name": "visualized-code",
+  "version": "0.1.0",
+  "description": "See every plan, answer and edit Claude makes as a journey on a live map of your project.",
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "visualized-code",
+  "owner": {
+    "name": "MostafaKeshk"
+  },
+  "plugins": [
+    {
+      "name": "visualized-code",
+      "source": "./",
+      "description": "See every plan, answer and edit Claude makes as a journey on a live map of your project.",
+      "version": "0.1.0"
+    }
+  ]
+}
