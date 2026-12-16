@@ -3,6 +3,7 @@
   "owner": {
     "name": "MostafaKeshk"
   },
+  "description": "See every plan, answer and edit Claude makes as a journey on a live map of your project.",
   "plugins": [
     {
       "name": "visualized-code",

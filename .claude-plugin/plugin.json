@@ -2,5 +2,8 @@
   "name": "visualized-code",
   "version": "0.1.0",
   "description": "See every plan, answer and edit Claude makes as a journey on a live map of your project.",
+  "author": { "name": "Mostafa Keshk", "url": "https://github.com/MostafaKeshk" },
+  "repository": "https://github.com/MostafaKeshk/visualized-code-plugin",
+  "license": "MIT",
   "types": "./types/index.d.ts"
 }
